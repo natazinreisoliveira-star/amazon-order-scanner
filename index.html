@@ -1,184 +1,310 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Amazon Order Scanner</title>
+
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
 <style>
-body{font-family:Arial;background:#101827;color:white;margin:0;padding:18px}
-main{max-width:550px;margin:auto}
-h1{color:#ffb84d;text-align:center}
-.card{background:#202d40;padding:16px;border-radius:14px;margin:14px 0}
-button{width:100%;padding:15px;margin:6px 0;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer}
-.primary{background:#ffb84d;color:#172033}
-.secondary{background:#dce7f5;color:#172033}
-video{width:100%;border-radius:10px;background:#000}
-input{width:100%;padding:12px;box-sizing:border-box;border-radius:8px}
-li{padding:9px;border-bottom:1px solid #445}
-.small{color:#b9c8da;font-size:13px}
+body {
+  font-family: Arial;
+  background: #101827;
+  color: white;
+  margin: 0;
+  padding: 18px;
+}
+main { max-width: 550px; margin: auto; }
+h1 { color: #ffb84d; text-align: center; }
+.card {
+  background: #202d40;
+  padding: 16px;
+  border-radius: 14px;
+  margin: 14px 0;
+}
+button {
+  width: 100%;
+  padding: 15px;
+  margin: 6px 0;
+  border: 0;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.primary { background: #ffb84d; color: #172033; }
+.secondary { background: #dce7f5; color: #172033; }
+.stop { background: #e35b5b; color: white; }
+video {
+  width: 100%;
+  border-radius: 10px;
+  background: #000;
+}
+input {
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+li {
+  padding: 9px;
+  border-bottom: 1px solid #445;
+}
+.small { color: #b9c8da; font-size: 13px; }
+.success {
+  color: #58e69a;
+  font-size: 17px;
+  font-weight: bold;
+}
+#lastRead {
+  color: #58e69a;
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 </style>
 </head>
+
 <body>
 <main>
+
 <h1>📦 Amazon Order Scanner</h1>
+
 <div class="card">
   <h2>Pedidos cadastrados: <span id="total">0</span></h2>
-  <p class="small">Aponte a câmera para as etiquetas. O sistema procura os números de pedido.</p>
+  <p class="small">Leia as etiquetas automaticamente usando a câmera.</p>
 </div>
 
 <div class="card">
-  <video id="video" autoplay playsinline></video>
-  <button class="secondary" onclick="startCamera()">📷 Abrir câmera</button>
-  <button class="primary" onclick="capture()">Fotografar etiquetas e ler</button>
-  <input type="file" id="photo" accept="image/*" capture="environment">
-  <p id="status" class="small">Aguardando leitura.</p>
-  <progress id="progress" value="0" max="100" style="width:100%"></progress>
+
+  <video id="video" autoplay playsinline muted></video>
+
+  <button class="primary" onclick="startCamera()">
+    📷 Iniciar scanner automático
+  </button>
+
+  <button class="stop" onclick="stopCamera()">
+    ⏹ Pausar scanner
+  </button>
+
+  <p id="status" class="small">Aguardando início.</p>
+
+  <p id="lastRead">Nenhum pedido lido</p>
+
+  <progress id="progress" value="0" max="100"
+  style="width:100%"></progress>
+
 </div>
 
 <div class="card">
   <h3>Adicionar manualmente</h3>
-  <input id="manual" placeholder="Ex.: 702-1358082-3408248">
-  <button class="secondary" onclick="addManual()">Adicionar pedido</button>
+
+  <input id="manual"
+  placeholder="Ex.: 702-1358082-3408248">
+
+  <button class="secondary" onclick="addManual()">
+    Adicionar pedido
+  </button>
 </div>
 
 <div class="card">
   <h3>Lista de pedidos</h3>
+
   <ol id="orders"></ol>
-  <button class="primary" onclick="exportExcel()">📊 Baixar Excel (.xlsx)</button>
-  <button class="secondary" onclick="clearOrders()">Limpar lista</button>
+
+  <button class="primary" onclick="exportExcel()">
+    📊 Baixar Excel (.xlsx)
+  </button>
+
+  <button class="secondary" onclick="clearOrders()">
+    Limpar lista
+  </button>
 </div>
-</main>
+
+<div class="card">
+  <p class="small">
+    Dica: mantenha o número do pedido bem enquadrado,
+    com boa iluminação e foco.
+  </p>
+</div>
 
 <canvas id="canvas" hidden></canvas>
 
-<script>
-const KEY = "amazon_order_scanner_v1";
-let ids = [...new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))];
-let stream = null;
+</main>
 
-function save(){
-  localStorage.setItem(KEY,JSON.stringify(ids));
+<script>
+
+const KEY = "amazon_order_scanner_v1";
+
+let ids = [...new Set(
+  JSON.parse(localStorage.getItem(KEY) || "[]")
+)];
+
+let stream = null;
+let worker = null;
+let scanning = false;
+let scanBusy = false;
+let audioContext = null;
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(ids));
   render();
 }
 
-function render(){
-  document.getElementById("total").textContent=ids.length;
-  document.getElementById("orders").innerHTML="";
-  ids.forEach(id=>{
-    const li=document.createElement("li");
-    li.textContent=id;
-    document.getElementById("orders").appendChild(li);
+function render() {
+  document.getElementById("total").textContent = ids.length;
+
+  const list = document.getElementById("orders");
+  list.innerHTML = "";
+
+  ids.forEach(id => {
+    const li = document.createElement("li");
+    li.textContent = id;
+    list.appendChild(li);
   });
 }
 
-function addId(id){
-  id=id.trim();
-  if(!/^\d{3}-\d{7}-\d{7}$/.test(id)) return false;
-  if(ids.includes(id)) return false;
+function addId(id) {
+  id = id.trim();
+
+  if (!/^\d{3}-\d{7}-\d{7}$/.test(id)) {
+    return false;
+  }
+
+  if (ids.includes(id)) {
+    return false;
+  }
+
   ids.push(id);
   save();
+
   return true;
 }
 
-function addManual(){
-  const input=document.getElementById("manual");
-  const id=input.value.trim();
-  if(addId(id)){
-    input.value="";
-    status("Pedido adicionado: "+id);
-  }else{
+function status(message) {
+  document.getElementById("status").textContent = message;
+}
+
+function beep() {
+  try {
+    if (!audioContext) {
+      audioContext = new (window.AudioContext ||
+        window.webkitAudioContext)();
+    }
+
+    if (audioContext.state === "suspended") {
+      audioContext.resume();
+    }
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.12;
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.18);
+
+  } catch (e) {
+    console.log("Som indisponível.");
+  }
+}
+
+function successMessage(id) {
+  document.getElementById("lastRead").textContent = id;
+  status("✅ Pedido reconhecido e salvo!");
+  beep();
+}
+
+async function getWorker() {
+  if (worker) return worker;
+
+  status("Carregando sistema de reconhecimento...");
+
+  worker = await Tesseract.createWorker("eng", 1, {
+    logger: m => {
+      if (m.status === "recognizing text") {
+        document.getElementById("progress").value =
+          Math.round(m.progress * 100);
+      }
+    }
+  });
+
+  return worker;
+}
+
+function addManual() {
+  const input = document.getElementById("manual");
+  const id = input.value.trim();
+
+  if (addId(id)) {
+    input.value = "";
+    document.getElementById("lastRead").textContent = id;
+    status("Pedido adicionado manualmente.");
+  } else {
     status("Código inválido ou já cadastrado.");
   }
 }
 
-function status(message){
-  document.getElementById("status").textContent=message;
-}
-
-async function startCamera(){
-  try{
-    if(stream) stream.getTracks().forEach(t=>t.stop());
-    stream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:"environment"}},audio:false
-    });
-    document.getElementById("video").srcObject=stream;
-    status("Câmera pronta. Enquadre as etiquetas.");
-  }catch(e){
-    status("Não foi possível abrir a câmera. Verifique a permissão.");
-  }
-}
-
-async function capture(){
-  const video=document.getElementById("video");
-  if(!video.videoWidth){status("Abra a câmera primeiro.");return;}
-  const canvas=document.getElementById("canvas");
-  canvas.width=video.videoWidth;
-  canvas.height=video.videoHeight;
-  canvas.getContext("2d").drawImage(video,0,0);
-  await readImage(canvas);
-}
-
-document.getElementById("photo").addEventListener("change",async e=>{
-  const file=e.target.files[0];
-  if(!file)return;
-  const img=new Image();
-  img.onload=async()=>{
-    const canvas=document.getElementById("canvas");
-    canvas.width=img.naturalWidth;
-    canvas.height=img.naturalHeight;
-    canvas.getContext("2d").drawImage(img,0,0);
-    await readImage(canvas);
-    URL.revokeObjectURL(img.src);
-  };
-  img.src=URL.createObjectURL(file);
-});
-
-
 function extractOrderIds(text) {
+
   const normalized = text.replace(/[‐‑‒–—−]/g, "-");
 
-  const regex = /\b(\d{3})\s*[-\s]\s*(\d{7})\s*[-\s]\s*(\d{7})\b/g;
+  const regex =
+    /\b(\d{3})\s*[-\s]\s*(\d{7})\s*[-\s]\s*(\d{7})\b/g;
 
   const found = [];
   let match;
 
   while ((match = regex.exec(normalized)) !== null) {
-    found.push(`${match[1]}-${match[2]}-${match[3]}`);
+    found.push(
+      `${match[1]}-${match[2]}-${match[3]}`
+    );
   }
 
   return [...new Set(found)];
 }
 
 async function readImage(image) {
-  try {
-    status("Melhorando imagem e lendo etiquetas...");
-    document.getElementById("progress").value = 0;
 
-    // Aumentar e melhorar o contraste da imagem
+  try {
+
     const processed = document.createElement("canvas");
-    processed.width = image.width * 2;
-    processed.height = image.height * 2;
+
+    const width = image.videoWidth ||
+      image.naturalWidth || image.width;
+
+    const height = image.videoHeight ||
+      image.naturalHeight || image.height;
+
+    const scale = Math.min(1.5, 1800 / width);
+
+    processed.width = Math.round(width * scale);
+    processed.height = Math.round(height * scale);
 
     const ctx = processed.getContext("2d");
+
     ctx.filter = "grayscale(1) contrast(1.35)";
-    ctx.drawImage(image, 0, 0, processed.width, processed.height);
+
+    ctx.drawImage(
+      image,
+      0,
+      0,
+      processed.width,
+      processed.height
+    );
+
     ctx.filter = "none";
 
-    const result = await Tesseract.recognize(
-      processed,
-      "eng",
-      {
-        logger: m => {
-          if (m.status === "recognizing text") {
-            document.getElementById("progress").value =
-              Math.round(m.progress * 100);
-          }
-        }
-      }
-    );
+    const ocr = await getWorker();
+
+    const result = await ocr.recognize(processed);
 
     const matches = extractOrderIds(result.data.text);
 
@@ -186,45 +312,211 @@ async function readImage(image) {
     let duplicates = 0;
 
     matches.forEach(id => {
+
       if (addId(id)) {
         added++;
+        successMessage(id);
       } else {
         duplicates++;
       }
+
     });
 
-    status(
-      "Leitura concluída: " + added +
-      " novos pedidos e " + duplicates +
-      " repetidos. Confira a lista."
-    );
+    if (added > 0) {
+      status("✅ " + added + " novo(s) pedido(s) cadastrado(s).");
+    } else if (matches.length > 0) {
+      status("Pedido já cadastrado. Aguardando próxima etiqueta.");
+    } else if (!scanning) {
+      status("Nenhum pedido identificado. Tente outra imagem.");
+    }
+
+    return added;
 
   } catch (e) {
+
     console.error(e);
-    status("Erro na leitura. Tente uma foto mais nítida.");
+    status("Erro na leitura. Tente novamente.");
+    return 0;
+
   }
 }
 
+async function startCamera() {
 
-function exportExcel(){
-  if(!ids.length){status("Nenhum pedido para exportar.");return;}
-  const rows=[["Order ID"],...ids.map(id=>[id])];
-  const ws=XLSX.utils.aoa_to_sheet(rows);
-  ws["!cols"]=[{wch:25}];
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,"Pedidos Amazon");
-  XLSX.writeFile(wb,"pedidos_amazon.xlsx");
+  if (scanning) return;
+
+  try {
+
+    status("Abrindo câmera...");
+
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      status("Câmera indisponível. Abra pelo HTTPS.");
+      return;
+    }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      },
+      audio: false
+    });
+
+    const video = document.getElementById("video");
+
+    video.srcObject = stream;
+
+    await video.play();
+
+    scanning = true;
+
+    if (!audioContext) {
+      audioContext = new (window.AudioContext ||
+        window.webkitAudioContext)();
+    }
+
+    await getWorker();
+
+    status("🟢 Scanner ativo! Aponte para uma etiqueta.");
+
+    scanLoop();
+
+  } catch (e) {
+
+    console.error(e);
+    stopCamera();
+
+    status("Não foi possível iniciar. Verifique a câmera e a conexão.");
+
+  }
 }
 
-function clearOrders(){
-  if(confirm("Deseja apagar todos os pedidos cadastrados?")){
-    ids=[];
+function stopCamera() {
+
+  scanning = false;
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  document.getElementById("video").srcObject = null;
+
+  status("Scanner pausado.");
+
+}
+
+async function scanLoop() {
+
+  if (!scanning || scanBusy) return;
+
+  const video = document.getElementById("video");
+
+  if (!video.videoWidth) {
+    setTimeout(scanLoop, 500);
+    return;
+  }
+
+  scanBusy = true;
+
+  try {
+
+    await readImage(video);
+
+  } finally {
+
+    scanBusy = false;
+
+    if (scanning) {
+      setTimeout(scanLoop, 1200);
+    }
+
+  }
+
+}
+
+async function capture() {
+  const video = document.getElementById("video");
+
+  if (!video.videoWidth) {
+    status("Abra a câmera primeiro.");
+    return;
+  }
+
+  await readImage(video);
+}
+
+document.getElementById("photo").addEventListener(
+  "change",
+  async e => {
+
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    const img = new Image();
+
+    img.onload = async () => {
+      await readImage(img);
+      URL.revokeObjectURL(img.src);
+      e.target.value = "";
+    };
+
+    img.src = URL.createObjectURL(file);
+
+  }
+);
+
+function exportExcel() {
+
+  if (!ids.length) {
+    status("Nenhum pedido para exportar.");
+    return;
+  }
+
+  const rows = [
+    ["Order ID"],
+    ...ids.map(id => [id])
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+
+  ws["!cols"] = [{ wch: 25 }];
+
+  const wb = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(
+    wb,
+    ws,
+    "Pedidos Amazon"
+  );
+
+  XLSX.writeFile(wb, "pedidos_amazon.xlsx");
+
+  status("Planilha Excel gerada!");
+}
+
+function clearOrders() {
+
+  if (confirm("Deseja apagar todos os pedidos cadastrados?")) {
+
+    ids = [];
+
     save();
+
+    document.getElementById("lastRead").textContent =
+      "Nenhum pedido lido";
+
     status("Lista apagada.");
+
   }
+
 }
 
 render();
+
 </script>
 </body>
 </html>
