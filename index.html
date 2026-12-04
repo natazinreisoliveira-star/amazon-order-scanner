@@ -136,27 +136,75 @@ document.getElementById("photo").addEventListener("change",async e=>{
   img.src=URL.createObjectURL(file);
 });
 
-async function readImage(image){
-  try{
-    status("Lendo etiquetas... aguarde.");
-    const result=await Tesseract.recognize(image,"eng",{
-      logger:m=>{
-        if(m.status==="recognizing text"){
-          document.getElementById("progress").value=Math.round(m.progress*100);
+
+function extractOrderIds(text) {
+  const normalized = text.replace(/[‐‑‒–—−]/g, "-");
+
+  const regex = /\b(\d{3})\s*[-\s]\s*(\d{7})\s*[-\s]\s*(\d{7})\b/g;
+
+  const found = [];
+  let match;
+
+  while ((match = regex.exec(normalized)) !== null) {
+    found.push(`${match[1]}-${match[2]}-${match[3]}`);
+  }
+
+  return [...new Set(found)];
+}
+
+async function readImage(image) {
+  try {
+    status("Melhorando imagem e lendo etiquetas...");
+    document.getElementById("progress").value = 0;
+
+    // Aumentar e melhorar o contraste da imagem
+    const processed = document.createElement("canvas");
+    processed.width = image.width * 2;
+    processed.height = image.height * 2;
+
+    const ctx = processed.getContext("2d");
+    ctx.filter = "grayscale(1) contrast(1.35)";
+    ctx.drawImage(image, 0, 0, processed.width, processed.height);
+    ctx.filter = "none";
+
+    const result = await Tesseract.recognize(
+      processed,
+      "eng",
+      {
+        logger: m => {
+          if (m.status === "recognizing text") {
+            document.getElementById("progress").value =
+              Math.round(m.progress * 100);
+          }
         }
       }
+    );
+
+    const matches = extractOrderIds(result.data.text);
+
+    let added = 0;
+    let duplicates = 0;
+
+    matches.forEach(id => {
+      if (addId(id)) {
+        added++;
+      } else {
+        duplicates++;
+      }
     });
-    const matches=result.data.text.match(/\b\d{3}-\d{7}-\d{7}\b/g)||[];
-    let added=0,duplicates=0;
-    matches.forEach(id=>{
-      if(addId(id)) added++;
-      else duplicates++;
-    });
-    status("Leitura concluída: "+added+" novos pedidos e "+duplicates+" repetidos ou inválidos. Confira a lista.");
-  }catch(e){
-    status("Erro na leitura. Tente outra foto com mais nitidez.");
+
+    status(
+      "Leitura concluída: " + added +
+      " novos pedidos e " + duplicates +
+      " repetidos. Confira a lista."
+    );
+
+  } catch (e) {
+    console.error(e);
+    status("Erro na leitura. Tente uma foto mais nítida.");
   }
 }
+
 
 function exportExcel(){
   if(!ids.length){status("Nenhum pedido para exportar.");return;}
