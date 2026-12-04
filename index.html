@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazon Order Scanner</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+body{font-family:Arial;background:#101827;color:white;margin:0;padding:18px}
+main{max-width:550px;margin:auto}
+h1{color:#ffb84d;text-align:center}
+.card{background:#202d40;padding:16px;border-radius:14px;margin:14px 0}
+button{width:100%;padding:15px;margin:6px 0;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer}
+.primary{background:#ffb84d;color:#172033}
+.secondary{background:#dce7f5;color:#172033}
+video{width:100%;border-radius:10px;background:#000}
+input{width:100%;padding:12px;box-sizing:border-box;border-radius:8px}
+li{padding:9px;border-bottom:1px solid #445}
+.small{color:#b9c8da;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>📦 Amazon Order Scanner</h1>
+<div class="card">
+  <h2>Pedidos cadastrados: <span id="total">0</span></h2>
+  <p class="small">Aponte a câmera para as etiquetas. O sistema procura os números de pedido.</p>
+</div>
+
+<div class="card">
+  <video id="video" autoplay playsinline></video>
+  <button class="secondary" onclick="startCamera()">📷 Abrir câmera</button>
+  <button class="primary" onclick="capture()">Fotografar etiquetas e ler</button>
+  <input type="file" id="photo" accept="image/*" capture="environment">
+  <p id="status" class="small">Aguardando leitura.</p>
+  <progress id="progress" value="0" max="100" style="width:100%"></progress>
+</div>
+
+<div class="card">
+  <h3>Adicionar manualmente</h3>
+  <input id="manual" placeholder="Ex.: 702-1358082-3408248">
+  <button class="secondary" onclick="addManual()">Adicionar pedido</button>
+</div>
+
+<div class="card">
+  <h3>Lista de pedidos</h3>
+  <ol id="orders"></ol>
+  <button class="primary" onclick="exportExcel()">📊 Baixar Excel (.xlsx)</button>
+  <button class="secondary" onclick="clearOrders()">Limpar lista</button>
+</div>
+</main>
+
+<canvas id="canvas" hidden></canvas>
+
+<script>
+const KEY = "amazon_order_scanner_v1";
+let ids = [...new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))];
+let stream = null;
+
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(ids));
+  render();
+}
+
+function render(){
+  document.getElementById("total").textContent=ids.length;
+  document.getElementById("orders").innerHTML="";
+  ids.forEach(id=>{
+    const li=document.createElement("li");
+    li.textContent=id;
+    document.getElementById("orders").appendChild(li);
+  });
+}
+
+function addId(id){
+  id=id.trim();
+  if(!/^\d{3}-\d{7}-\d{7}$/.test(id)) return false;
+  if(ids.includes(id)) return false;
+  ids.push(id);
+  save();
+  return true;
+}
+
+function addManual(){
+  const input=document.getElementById("manual");
+  const id=input.value.trim();
+  if(addId(id)){
+    input.value="";
+    status("Pedido adicionado: "+id);
+  }else{
+    status("Código inválido ou já cadastrado.");
+  }
+}
+
+function status(message){
+  document.getElementById("status").textContent=message;
+}
+
+async function startCamera(){
+  try{
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"}},audio:false
+    });
+    document.getElementById("video").srcObject=stream;
+    status("Câmera pronta. Enquadre as etiquetas.");
+  }catch(e){
+    status("Não foi possível abrir a câmera. Verifique a permissão.");
+  }
+}
+
+async function capture(){
+  const video=document.getElementById("video");
+  if(!video.videoWidth){status("Abra a câmera primeiro.");return;}
+  const canvas=document.getElementById("canvas");
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+  canvas.getContext("2d").drawImage(video,0,0);
+  await readImage(canvas);
+}
+
+document.getElementById("photo").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  const img=new Image();
+  img.onload=async()=>{
+    const canvas=document.getElementById("canvas");
+    canvas.width=img.naturalWidth;
+    canvas.height=img.naturalHeight;
+    canvas.getContext("2d").drawImage(img,0,0);
+    await readImage(canvas);
+    URL.revokeObjectURL(img.src);
+  };
+  img.src=URL.createObjectURL(file);
+});
+
+async function readImage(image){
+  try{
+    status("Lendo etiquetas... aguarde.");
+    const result=await Tesseract.recognize(image,"eng",{
+      logger:m=>{
+        if(m.status==="recognizing text"){
+          document.getElementById("progress").value=Math.round(m.progress*100);
+        }
+      }
+    });
+    const matches=result.data.text.match(/\b\d{3}-\d{7}-\d{7}\b/g)||[];
+    let added=0,duplicates=0;
+    matches.forEach(id=>{
+      if(addId(id)) added++;
+      else duplicates++;
+    });
+    status("Leitura concluída: "+added+" novos pedidos e "+duplicates+" repetidos ou inválidos. Confira a lista.");
+  }catch(e){
+    status("Erro na leitura. Tente outra foto com mais nitidez.");
+  }
+}
+
+function exportExcel(){
+  if(!ids.length){status("Nenhum pedido para exportar.");return;}
+  const rows=[["Order ID"],...ids.map(id=>[id])];
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"]=[{wch:25}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"Pedidos Amazon");
+  XLSX.writeFile(wb,"pedidos_amazon.xlsx");
+}
+
+function clearOrders(){
+  if(confirm("Deseja apagar todos os pedidos cadastrados?")){
+    ids=[];
+    save();
+    status("Lista apagada.");
+  }
+}
+
+render();
+</script>
+</body>
+</html>
