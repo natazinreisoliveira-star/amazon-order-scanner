@@ -96,7 +96,7 @@ li {
 
   <progress id="progress" value="0" max="100"
   style="width:100%"></progress>
-
+<input type="file" id="photo" accept="image/*" capture="environment">
 </div>
 
 <div class="card">
@@ -138,7 +138,31 @@ li {
 <script>
 
 const KEY = "amazon_order_scanner_v1";
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbyE5ntz0WJplQBBQT7wIIsCmwPe5afsP9XWyDd4gm7J2MK_FYiStOGRFlB2UWhPjC_Ihw/exec";
 
+//op2026
+const SHEETS_KEY = "COLOQUE_SUA_CHAVE_AQUI";
+
+async function sendToSheets(pedido) {
+  try {
+    await fetch(SHEETS_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify({
+        pedido: pedido,
+        chave: SHEETS_KEY
+      })
+    });
+
+    console.log("Envio solicitado:", pedido);
+
+  } catch (erro) {
+    console.error("Falha no envio para o Google Planilhas:", erro);
+  }
+}
 let ids = [...new Set(
   JSON.parse(localStorage.getItem(KEY) || "[]")
 )];
@@ -180,6 +204,9 @@ function addId(id) {
 
   ids.push(id);
   save();
+
+  // Envia automaticamente o pedido para o Google Planilhas.
+  sendToSheets(id);
 
   return true;
 }
