@@ -142,8 +142,21 @@ const SHEETS_URL = "https://script.google.com/macros/s/AKfycbyE5ntz0WJplQBBQT7wI
 
 //op2026
 const SHEETS_KEY = "op2026";
+  const PENDING_KEY = "pedidos_pendentes";
 
-async function sendToSheets(pedido) {
+let pending = [...new Set(
+  JSON.parse(localStorage.getItem(PENDING_KEY) || "[]")
+)];
+
+let sendingPending = false;
+
+function savePending() {
+  localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+}
+  
+  async function sendToSheets(pedido) {
+  if (!navigator.onLine) return false;
+
   try {
     await fetch(SHEETS_URL, {
       method: "POST",
@@ -157,21 +170,41 @@ async function sendToSheets(pedido) {
       })
     });
 
-    console.log("Envio solicitado:", pedido);
+    return true;
 
   } catch (erro) {
-    console.error("Falha no envio para o Google Planilhas:", erro);
+    console.error("Falha no envio:", erro);
+    return false;
   }
 }
-let ids = [...new Set(
-  JSON.parse(localStorage.getItem(KEY) || "[]")
-)];
 
-let stream = null;
-let worker = null;
-let scanning = false;
-let scanBusy = false;
-let audioContext = null;
+async function flushPending() {
+  if (sendingPending || !navigator.onLine) return;
+
+  sendingPending = true;
+
+  try {
+    while (pending.length > 0 && navigator.onLine) {
+      const pedido = pending[0];
+
+      const enviado = await sendToSheets(pedido);
+
+      if (!enviado) break;
+
+      pending.shift();
+      savePending();
+    }
+  } finally {
+    sendingPending = false;
+  }
+
+  if (pending.length > 0) {
+    status("📶 " + pending.length +
+      " pedido(s) aguardando envio. Serão enviados quando a conexão voltar.");
+  } else {
+    status("✅ Pedidos sincronizados com o Google Planilhas.");
+  }
+}
 
 function save() {
   localStorage.setItem(KEY, JSON.stringify(ids));
@@ -203,10 +236,12 @@ function addId(id) {
   }
 
   ids.push(id);
-  save();
+  pending.push(id);
 
-  // Envia automaticamente o pedido para o Google Planilhas.
-  sendToSheets(id);
+  save();
+  savePending();
+
+  flushPending();
 
   return true;
 }
@@ -542,6 +577,21 @@ function clearOrders() {
 
 }
 
+window.addEventListener("online", () => {
+  status("🌐 Internet voltou! Sincronizando pedidos...");
+  flushPending();
+});
+
+window.addEventListener("offline", () => {
+  status("📴 Sem internet. Os pedidos ficarão guardados no celular.");
+});
+
+setInterval(() => {
+  if (navigator.onLine && pending.length > 0) {
+    flushPending();
+  }
+}, 20000);
+  
 render();
 
 </script>
