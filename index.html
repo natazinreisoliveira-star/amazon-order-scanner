@@ -70,25 +70,25 @@
 
 <body>
   <main>
-    <h1>ðŸ“¦ Amazon Order Scanner</h1>
+    <h1> Amazon Order Scanner</h1>
 
     <div class="card">
       <h2>Pedidos cadastrados: <span id="total">0</span></h2>
-      <p class="small">Leia as etiquetas automaticamente usando a cÃ¢mera.</p>
+      <p class="small">Leia as etiquetas automaticamente usando a câmera.</p>
     </div>
 
     <div class="card">
       <video id="video" autoplay playsinline muted></video>
 
       <button class="primary" onclick="startCamera()">
-        ðŸ“· Iniciar scanner automÃ¡tico
+         Iniciar scanner automático
       </button>
 
       <button class="stop" onclick="stopCamera()">
-        â¹ Pausar scanner
+         Pausar scanner
       </button>
 
-      <p id="status" class="small">Aguardando inÃ­cio.</p>
+      <p id="status" class="small">Aguardando ini­cio.</p>
       <p id="lastRead">Nenhum pedido lido</p>
 
       <progress id="progress" value="0" max="100" style="width:100%"></progress>
@@ -121,8 +121,8 @@
 
     <div class="card">
       <p class="small">
-        Dica: mantenha o nÃºmero do pedido bem enquadrado,
-        com boa iluminaÃ§Ã£o e foco.
+        Dica: mantenha o número do pedido bem enquadrado,
+        com boa iluminação e foco.
       </p>
     </div>
   </main>
@@ -131,7 +131,7 @@
     // Armazenamento local dos pedidos.
     const KEY = "op2026";
 
-    // IntegraÃ§Ã£o com o Google Planilhas.
+    // Integração com o Google Planilhas.
     const SHEETS_URL = "https://script.google.com/macros/s/AKfycbyE5ntz0WJplQBBQT7wIIsCmwPe5afsP9XWyDd4gm7J2MK_FYiStOGRFlB2UWhPjC_Ihw/exec";
     const SHEETS_KEY = "op2026";
 
@@ -265,7 +265,7 @@
         document.getElementById("lastRead").textContent = id;
         status("Pedido adicionado manualmente.");
       } else {
-        status("CÃ³digo invÃ¡lido ou jÃ¡ cadastrado.");
+        status("Código inválido ou já cadastrado.");
       }
     }
 
@@ -291,7 +291,7 @@
         const height = image.videoHeight || image.naturalHeight || image.height;
 
         if (!width || !height) {
-          status("A imagem ainda nÃ£o estÃ¡ pronta. Tente novamente.");
+          status("A imagem ainda não está pronta. Tente novamente.");
           return 0;
         }
 
@@ -320,7 +320,7 @@
         if (added > 0) {
           status("âœ… " + added + " novo(s) pedido(s) cadastrado(s).");
         } else if (matches.length > 0) {
-          status("Pedido jÃ¡ cadastrado. Aguardando prÃ³xima etiqueta.");
+          status("Pedido já cadastrado. Aguardando próxima etiqueta.");
         } else if (!scanning) {
           status("Nenhum pedido identificado. Tente outra imagem.");
         }
@@ -337,10 +337,10 @@
       if (scanning) return;
 
       try {
-        status("Abrindo cÃ¢mera...");
+        status("Abrindo câmera...");
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          status("CÃ¢mera indisponÃ­vel. Abra pelo HTTPS.");
+          status("Câmera indisponÃ­vel. Abra pelo HTTPS.");
           return;
         }
 
