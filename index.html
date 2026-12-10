@@ -33,25 +33,25 @@
   </nav>
 
   <section id="tab-scanner">
-    <div class="card"><h2>Pedidos cadastrados: <span id="total">0</span></h2><p class="small">Leia as etiquetas Amazon pela câmera ou envie uma foto.</p></div>
+    <div class="card"><h2>Pedidos cadastrados: <span id="total">0</span></h2><p class="small">Leia as etiquetas Amazon pela cÃ¢mera ou envie uma foto.</p></div>
     <div class="card">
       <video id="video" autoplay playsinline muted></video>
-      <button class="primary wide" onclick="startCamera() Iniciar scanner automático</button>
-      <button class="stop wide" onclick="stopCamera() Pausar scanner</button>
+      <button class="primary wide" onclick="startCamera()">ðŸ“· Iniciar scanner automÃ¡tico</button>
+      <button class="stop wide" onclick="stopCamera()">â¹ Pausar scanner</button>
       <p id="status" class="small">Aguardando inÃ­cio.</p><p id="lastRead">Nenhum pedido lido</p>
       <progress id="progress" value="0" max="100" style="width:100%"></progress>
       <p class="small">Ou escolha uma foto da etiqueta:</p><input type="file" id="photo" accept="image/*" capture="environment">
     </div>
     <div class="card"><h3>Adicionar manualmente</h3><input id="manual" placeholder="Ex.: 702-1358082-3408248"><button class="secondary wide" onclick="addManual()">Adicionar pedido</button></div>
-    <div class="card"><h3>Lista de pedidos</h3><ol id="orders"></ol><button class="primary wide" onclick="exportExcel()" Baixar Excel (.xlsx)</button><button class="secondary wide" onclick="clearOrders()">Limpar lista</button></div>
+    <div class="card"><h3>Lista de pedidos</h3><ol id="orders"></ol><button class="primary wide" onclick="exportExcel()">ðŸ“Š Baixar Excel (.xlsx)</button><button class="secondary wide" onclick="clearOrders()">Limpar lista</button></div>
   </section>
 
   <section id="tab-estoque" class="hidden">
-    <div class="card"><h2>Registrar compra</h2><p class="small">Cadastre cada compra separadamente. O preço por fardo ou por garrafa; custos extras são opcionais.</p>
+    <div class="card"><h2>Registrar compra</h2><p class="small">Cadastre cada compra separadamente. O preÃ§o Ã© por fardo ou por garrafa; custos extras sÃ£o opcionais.</p>
       <form id="purchaseForm">
         <label>Nome do produto</label><input name="produto" required placeholder="Ex.: Cerveja marca X 350 ml">
         <div class="formrow"><div><label>Tipo</label><select name="unidade"><option>Fardo</option><option>Garrafa</option></select></div><div><label>Quantidade comprada</label><input name="quantidade" type="number" min="0.01" step="0.01" required placeholder="Ex.: 10"></div></div>
-        <div class="formrow"><div><label>Preço por fardo / garrafa (R$)</label><input name="preco" type="number" min="0" step="0.01" required placeholder="Ex.: 45,00"></div><div><label>Custos extras da compra (R$)</label><input name="extras" type="number" min="0" step="0.01" value="0"></div></div>
+        <div class="formrow"><div><label>PreÃ§o por fardo / garrafa (R$)</label><input name="preco" type="number" min="0" step="0.01" required placeholder="Ex.: 45,00"></div><div><label>Custos extras da compra (R$)</label><input name="extras" type="number" min="0" step="0.01" value="0"></div></div>
         <button class="primary wide" type="submit">Salvar compra</button>
       </form>
     </div>
@@ -65,7 +65,7 @@
         <label>Produto</label><input name="produto" list="productList" required placeholder="Digite o nome igual ao cadastro da compra"><datalist id="productList"></datalist>
         <div class="formrow"><div><label>Tipo</label><select name="unidade"><option>Fardo</option><option>Garrafa</option></select></div><div><label>Quantidade vendida</label><input name="quantidade" type="number" min="0.01" step="0.01" required></div></div>
         <label>Valor total recebido / a receber (R$)</label><input name="valor" type="number" min="0.01" step="0.01" required placeholder="Valor total desta linha de venda">
-        <div class="formrow"><div><label>Condissão</label><select name="pagamento" id="paymentType" onchange="toggleDueDate()"><option>á vista</option><option>Prazo</option></select></div><div id="dueWrap" class="hidden"><label>Data de vencimento</label><input name="vencimento" type="date"></div></div>
+        <div class="formrow"><div><label>CondiÃ§Ã£o</label><select name="pagamento" id="paymentType" onchange="toggleDueDate()"><option>Ã€ vista</option><option>Prazo</option></select></div><div id="dueWrap" class="hidden"><label>Data de vencimento</label><input name="vencimento" type="date"></div></div>
         <button class="primary wide" type="submit">Registrar venda</button>
       </form>
     </div>
@@ -73,8 +73,8 @@
 
   <section id="tab-despesas" class="hidden">
     <div class="card"><h2>Registrar despesa</h2>
-      <form id="expenseForm"><label>Categoria</label><select name="categoria"><option>Combustível</option><option>Alimentação</option><option>Manutenção do veí­culo</option><option>Ajudantes</option><option>Outras despesas</option></select>
-        <label>Descrição (opcional)</label><input name="descricao" placeholder="Ex.: troca de óleo"><label>Valor (R$)</label><input name="valor" type="number" min="0.01" step="0.01" required>
+      <form id="expenseForm"><label>Categoria</label><select name="categoria"><option>CombustÃ­vel</option><option>AlimentaÃ§Ã£o</option><option>ManutenÃ§Ã£o do veÃ­culo</option><option>Ajudantes</option><option>Outras despesas</option></select>
+        <label>DescriÃ§Ã£o (opcional)</label><input name="descricao" placeholder="Ex.: troca de Ã³leo"><label>Valor (R$)</label><input name="valor" type="number" min="0.01" step="0.01" required>
         <button class="primary wide" type="submit">Salvar despesa</button></form>
     </div>
     <div class="card"><h2>Ãšltimas despesas</h2><div id="expenseTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
@@ -83,16 +83,16 @@
   <section id="tab-financeiro" class="hidden">
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Resumo financeiro geral</h2><button class="secondary" onclick="loadFinanceData()">â†» Atualizar</button></div><p class="small">Resumo acumulado de todos os registros lanÃ§ados.</p><div class="grid" id="metrics"></div></div>
     <div class="card">
-      <h2>Relatório financeiro mensal</h2>
-      <p class="small">Escolha o mÃªs para consultar vendas, custos, despesas, recebimentos e lucro lí­quido.</p>
-      <div class="formrow"><div><label for="reportMonth">Mês do relatório</label><input id="reportMonth" type="month"></div><div style="align-self:end"><button class="primary wide" type="button" onclick="loadMonthlyReport()">Gerar relatório</button></div></div>
-      <div id="monthlyReport" class="grid"><p class="small">Escolha um mês e gere o relatório.</p></div>
-      <p id="monthlyReportNote" class="small">O valor a receber considera as vendas feitas no mês escolhido que ainda estão pendentes. Recebimentos consideram a data em que o pagamento foi marcado como recebido.</p>
+      <h2>RelatÃ³rio financeiro mensal</h2>
+      <p class="small">Escolha o mÃªs para consultar vendas, custos, despesas, recebimentos e lucro lÃ­quido.</p>
+      <div class="formrow"><div><label for="reportMonth">MÃªs do relatÃ³rio</label><input id="reportMonth" type="month"></div><div style="align-self:end"><button class="primary wide" type="button" onclick="loadMonthlyReport()">Gerar relatÃ³rio</button></div></div>
+      <div id="monthlyReport" class="grid"><p class="small">Escolha um mÃªs e gere o relatÃ³rio.</p></div>
+      <p id="monthlyReportNote" class="small">O valor a receber considera as vendas feitas no mÃªs escolhido que ainda estÃ£o pendentes. Recebimentos consideram a data em que o pagamento foi marcado como recebido.</p>
     </div>
     <div class="card"><h2>Contas a receber</h2><div id="receivablesTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
     <div class="card"><h2>Lucro por produto</h2><div id="productProfitTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
-    <div class="card"><h2>últimas vendas</h2><div id="salesTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
-    <div class="notice">O lucro considera o custo dos produtos vendidos pelo método PEPS (primeiro lote comprado ao o primeiro consumido). Produtos ainda em estoque continuam como estoque, nÃ£o como despesa.</div>
+    <div class="card"><h2>Ãšltimas vendas</h2><div id="salesTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
+    <div class="notice">O lucro considera o custo dos produtos vendidos pelo mÃ©todo PEPS (primeiro lote comprado Ã© o primeiro consumido). Produtos ainda em estoque continuam como estoque, nÃ£o como despesa.</div>
   </section>
   <p id="financeStatus" class="small" role="status"></p>
 </main>
@@ -115,57 +115,57 @@
   function financeMessage(message,error=false){const el=document.getElementById('financeStatus');el.textContent=message;el.className=error?'error':'success';}
   function save(){localStorage.setItem(KEY,JSON.stringify(ids));renderOrders();}
   function renderOrders(){document.getElementById('total').textContent=ids.length;const list=document.getElementById('orders');list.innerHTML='';ids.forEach(id=>{const li=document.createElement('li');li.textContent=id;list.appendChild(li);});}
-  function sendToSheets(pedido){ // mantem exatamente o envio antigo do scanner
+  function sendToSheets(pedido){ // mantÃ©m exatamente o envio antigo do scanner
     return fetch(SHEETS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({pedido:pedido,chave:SHEETS_KEY})}).catch(e=>console.error('Falha no envio do pedido:',e));
   }
   function addId(id){id=id.trim();if(!/^\d{3}-\d{7}-\d{7}$/.test(id)||ids.includes(id))return false;ids.push(id);save();sendToSheets(id);return true;}
   function beep(){try{if(!audioContext){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext=new C();}if(audioContext.state==='suspended')audioContext.resume();const o=audioContext.createOscillator(),g=audioContext.createGain();o.connect(g);g.connect(audioContext.destination);o.frequency.value=880;g.gain.value=.12;o.start();o.stop(audioContext.currentTime+.18);}catch(e){}}
-  function successMessage(id){document.getElementById('lastRead').textContent=id;status(Pedido reconhecido e salvo!);beep();}
+  function successMessage(id){document.getElementById('lastRead').textContent=id;status('âœ… Pedido reconhecido e salvo!');beep();}
   async function getWorker(){if(worker)return worker;status('Carregando sistema de reconhecimento...');worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')document.getElementById('progress').value=Math.round(m.progress*100);}});return worker;}
-  function addManual(){const input=document.getElementById('manual'),id=input.value.trim();if(addId(id)){input.value='';document.getElementById('lastRead').textContent=id;status('Pedido adicionado manualmente.');}else status('Côdigo inválido ou já cadastrado.');}
+  function addManual(){const input=document.getElementById('manual'),id=input.value.trim();if(addId(id)){input.value='';document.getElementById('lastRead').textContent=id;status('Pedido adicionado manualmente.');}else status('CÃ³digo invÃ¡lido ou jÃ¡ cadastrado.');}
   function extractOrderIds(text){const normalized=text.replace(/[â€â€‘â€’â€“â€”âˆ’]/g,'-');const regex=/\b(\d{3})\s*[-\s]\s*(\d{7})\s*[-\s]\s*(\d{7})\b/g;const found=[];let m;while((m=regex.exec(normalized))!==null)found.push(`${m[1]}-${m[2]}-${m[3]}`);return [...new Set(found)];}
-  async function readImage(image){try{const c=document.createElement('canvas'),w=image.videoWidth||image.naturalWidth||image.width,h=image.videoHeight||image.naturalHeight||image.height;if(!w||!h){status('A imagem ainda não está pronta. Tente novamente.');return 0;}const scale=Math.min(1.5,1800/w);c.width=Math.round(w*scale);c.height=Math.round(h*scale);const ctx=c.getContext('2d');ctx.filter='grayscale(1) contrast(1.35)';ctx.drawImage(image,0,0,c.width,c.height);ctx.filter='none';const ocr=await getWorker(),result=await ocr.recognize(c),matches=extractOrderIds(result.data.text);let added=0;matches.forEach(id=>{if(addId(id)){added++;successMessage(id);}});if(added)status('âœ… '+added+' novo(s) pedido(s) cadastrado(s).');else if(matches.length)status('Pedido já cadastrado. Aguardando próxima etiqueta.');else if(!scanning)status('Nenhum pedido identificado. Tente outra imagem.');return added;}catch(e){console.error(e);status('Erro na leitura. Tente novamente.');return 0;}}
-  async function startCamera(){if(scanning)return;try{status('Abrindo câmera...');if(!navigator.mediaDevices?.getUserMedia){status('Câmera indisponí­vel. Abra pelo HTTPS.');return;}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});const v=document.getElementById('video');v.srcObject=stream;await v.play();scanning=true;if(!audioContext){const C=window.AudioContext||window.webkitAudioContext;if(C)audioContext=new C();}await getWorker();status( Scanner ativo! Aponte para uma etiqueta.');scanLoop();}catch(e){console.error(e);stopCamera();status('Não foi possí­vel iniciar. Verifique a câmera e a conexão.');}}
+  async function readImage(image){try{const c=document.createElement('canvas'),w=image.videoWidth||image.naturalWidth||image.width,h=image.videoHeight||image.naturalHeight||image.height;if(!w||!h){status('A imagem ainda nÃ£o estÃ¡ pronta. Tente novamente.');return 0;}const scale=Math.min(1.5,1800/w);c.width=Math.round(w*scale);c.height=Math.round(h*scale);const ctx=c.getContext('2d');ctx.filter='grayscale(1) contrast(1.35)';ctx.drawImage(image,0,0,c.width,c.height);ctx.filter='none';const ocr=await getWorker(),result=await ocr.recognize(c),matches=extractOrderIds(result.data.text);let added=0;matches.forEach(id=>{if(addId(id)){added++;successMessage(id);}});if(added)status('âœ… '+added+' novo(s) pedido(s) cadastrado(s).');else if(matches.length)status('Pedido jÃ¡ cadastrado. Aguardando prÃ³xima etiqueta.');else if(!scanning)status('Nenhum pedido identificado. Tente outra imagem.');return added;}catch(e){console.error(e);status('Erro na leitura. Tente novamente.');return 0;}}
+  async function startCamera(){if(scanning)return;try{status('Abrindo cÃ¢mera...');if(!navigator.mediaDevices?.getUserMedia){status('CÃ¢mera indisponÃ­vel. Abra pelo HTTPS.');return;}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});const v=document.getElementById('video');v.srcObject=stream;await v.play();scanning=true;if(!audioContext){const C=window.AudioContext||window.webkitAudioContext;if(C)audioContext=new C();}await getWorker();status('ðŸŸ¢ Scanner ativo! Aponte para uma etiqueta.');scanLoop();}catch(e){console.error(e);stopCamera();status('NÃ£o foi possÃ­vel iniciar. Verifique a cÃ¢mera e a conexÃ£o.');}}
   function stopCamera(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}document.getElementById('video').srcObject=null;status('Scanner pausado.');}
   async function scanLoop(){if(!scanning||scanBusy)return;const v=document.getElementById('video');if(!v.videoWidth){setTimeout(scanLoop,500);return;}scanBusy=true;try{await readImage(v);}finally{scanBusy=false;if(scanning)setTimeout(scanLoop,1200);}}
-  document.getElementById('photo').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const img=new Image();img.onload=async()=>{await readImage(img);URL.revokeObjectURL(img.src);e.target.value='';};img.onerror=()=>{status('Não foi possível abrir essa imagem.');URL.revokeObjectURL(img.src);e.target.value='';};img.src=URL.createObjectURL(file);});
+  document.getElementById('photo').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const img=new Image();img.onload=async()=>{await readImage(img);URL.revokeObjectURL(img.src);e.target.value='';};img.onerror=()=>{status('NÃ£o foi possÃ­vel abrir essa imagem.');URL.revokeObjectURL(img.src);e.target.value='';};img.src=URL.createObjectURL(file);});
   function exportExcel(){if(!ids.length){status('Nenhum pedido para exportar.');return;}const ws=XLSX.utils.aoa_to_sheet([['Order ID'],...ids.map(id=>[id])]);ws['!cols']=[{wch:25}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Pedidos Amazon');XLSX.writeFile(wb,'pedidos_amazon.xlsx');status('Planilha Excel gerada!');}
   function clearOrders(){if(confirm('Deseja apagar todos os pedidos cadastrados?')){ids=[];save();document.getElementById('lastRead').textContent='Nenhum pedido lido';status('Lista apagada.');}}
 
-  function jsonp(params){return new Promise((resolve,reject)=>{const callback='cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);const script=document.createElement('script');const timeout=setTimeout(()=>{cleanup();reject(new Error('Tempo esgotado ao comunicar com o Google Planilhas.'));},20000);function cleanup(){clearTimeout(timeout);delete window[callback];script.remove();}window[callback]=data=>{cleanup();if(data&&data.sucesso===false)reject(new Error(data.erro||'Falha na operação.'));else resolve(data);};script.onerror=()=>{cleanup();reject(new Error('Não foi possÃível acessar o Google Planilhas.'));};const q=new URLSearchParams({...params,chave:SHEETS_KEY,callback:callback,_:Date.now()});script.src=SHEETS_URL+'?'+q.toString();document.body.appendChild(script);});}
+  function jsonp(params){return new Promise((resolve,reject)=>{const callback='cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);const script=document.createElement('script');const timeout=setTimeout(()=>{cleanup();reject(new Error('Tempo esgotado ao comunicar com o Google Planilhas.'));},20000);function cleanup(){clearTimeout(timeout);delete window[callback];script.remove();}window[callback]=data=>{cleanup();if(data&&data.sucesso===false)reject(new Error(data.erro||'Falha na operaÃ§Ã£o.'));else resolve(data);};script.onerror=()=>{cleanup();reject(new Error('NÃ£o foi possÃ­vel acessar o Google Planilhas.'));};const q=new URLSearchParams({...params,chave:SHEETS_KEY,callback:callback,_:Date.now()});script.src=SHEETS_URL+'?'+q.toString();document.body.appendChild(script);});}
   async function saveFinance(payload){try{financeMessage('Enviando para o Google Planilhas...');const result=await jsonp({action:'write',payload:JSON.stringify(payload)});financeMessage(result.mensagem||'Registro salvo.');await loadFinanceData();if(!document.getElementById('tab-financeiro').classList.contains('hidden'))await loadMonthlyReport();return true;}catch(e){financeMessage(e.message,true);return false;}}
-  async function loadFinanceData(){try{const data=await jsonp({action:'data'});financeData=data;renderFinance(data);}catch(e){financeMessage('Não foi possí­vel carregar os dados: '+e.message,true);}}
+  async function loadFinanceData(){try{const data=await jsonp({action:'data'});financeData=data;renderFinance(data);}catch(e){financeMessage('NÃ£o foi possÃ­vel carregar os dados: '+e.message,true);}}
   async function loadMonthlyReport(){
     const campo=document.getElementById('reportMonth');
     if(!campo.value){const agora=new Date();campo.value=agora.getFullYear()+'-'+String(agora.getMonth()+1).padStart(2,'0');}
     const area=document.getElementById('monthlyReport');
-    area.innerHTML='<p class="small">Calculando relatório...</p>';
+    area.innerHTML='<p class="small">Calculando relatÃ³rio...</p>';
     try{const d=await jsonp({action:'monthly',mes:campo.value});renderMonthlyReport(d);}
-    catch(e){area.innerHTML='<p class="error">Não foi possÃível gerar o relatório: '+esc(e.message)+'</p>';}
+    catch(e){area.innerHTML='<p class="error">NÃ£o foi possÃ­vel gerar o relatÃ³rio: '+esc(e.message)+'</p>';}
   }
   function renderMonthlyReport(d){
     const items=[
-      ['Vendas do mês',money(d.vendas)],
+      ['Vendas do mÃªs',money(d.vendas)],
       ['Custo das mercadorias',money(d.custo)],
       ['Lucro bruto',money(d.lucroBruto)],
-      ['Despesas do mês',money(d.despesas)],
-      ['Lucro lí­quido',money(d.lucroLiquido)],
-      ['Recebido no mês',money(d.recebido)],
+      ['Despesas do mÃªs',money(d.despesas)],
+      ['Lucro lÃ­quido',money(d.lucroLiquido)],
+      ['Recebido no mÃªs',money(d.recebido)],
       ['A receber dessas vendas',money(d.aReceber)],
       ['Quantidade de vendas',String(d.quantidadeVendas||0)]
     ];
     document.getElementById('monthlyReport').innerHTML=items.map(x=>`<div class="metric"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
-    document.getElementById('monthlyReportNote').textContent='RelatÃ³rio de '+d.mes+'. O valor a receber considera vendas feitas nesse mês que continuam pendentes. Recebimentos são somados pela data em que foram marcados como pagos.';
+    document.getElementById('monthlyReportNote').textContent='RelatÃ³rio de '+d.mes+'. O valor a receber considera vendas feitas nesse mÃªs que continuam pendentes. Recebimentos sÃ£o somados pela data em que foram marcados como pagos.';
   }
   function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function renderFinance(d){
-    const r=d.resumo||{};const metrics=[['Vendas',money(r.vendas)],['Custo dos produtos vendidos',money(r.custo)],['Despesas operacionais',money(r.despesas)],['Lucro líquido estimado',money(r.lucro)],['Margem de lucro',(Number(r.margem)||0).toFixed(1)+'%'],['Recebido á  vista / pago',money(r.recebido)],['A receber',money(r.pendente)],['Valor atual do estoque',money(r.estoqueValor)]];
+    const r=d.resumo||{};const metrics=[['Vendas',money(r.vendas)],['Custo dos produtos vendidos',money(r.custo)],['Despesas operacionais',money(r.despesas)],['Lucro lÃ­quido estimado',money(r.lucro)],['Margem de lucro',(Number(r.margem)||0).toFixed(1)+'%'],['Recebido Ã  vista / pago',money(r.recebido)],['A receber',money(r.pendente)],['Valor atual do estoque',money(r.estoqueValor)]];
     document.getElementById('metrics').innerHTML=metrics.map(x=>`<div class="metric"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
     document.getElementById('stockTable').innerHTML=table(['Produto','Tipo','Quantidade','Valor em estoque'],(d.estoque||[]).map(x=>[x.produto,x.unidade,Number(x.quantidade).toLocaleString('pt-BR'),money(x.valor)]));
-    document.getElementById('expenseTable').innerHTML=table(['Data','Categoria','Descrição','Valor'],(d.despesas||[]).map(x=>[dateBR(x.data),x.categoria,x.descricao,money(x.valor)]));
+    document.getElementById('expenseTable').innerHTML=table(['Data','Categoria','DescriÃ§Ã£o','Valor'],(d.despesas||[]).map(x=>[dateBR(x.data),x.categoria,x.descricao,money(x.valor)]));
     document.getElementById('productProfitTable').innerHTML=table(['Produto','Quantidade vendida','Vendas','Custo','Lucro bruto'],(d.lucroPorProduto||[]).map(x=>[x.produto,x.quantidade,money(x.vendas),money(x.custo),money(x.lucro)]));
-    document.getElementById('salesTable').innerHTML=table(['Data','Cliente','Produto','Qtd.','Total','Pagamento','Situação'],(d.vendas||[]).map(x=>[dateBR(x.data),x.cliente,x.produto,x.quantidade+' '+x.unidade,money(x.valor),x.pagamento,x.status]));
+    document.getElementById('salesTable').innerHTML=table(['Data','Cliente','Produto','Qtd.','Total','Pagamento','SituaÃ§Ã£o'],(d.vendas||[]).map(x=>[dateBR(x.data),x.cliente,x.produto,x.quantidade+' '+x.unidade,money(x.valor),x.pagamento,x.status]));
     const pending=(d.vendas||[]).filter(x=>x.status!=='Pago');
     document.getElementById('receivablesTable').innerHTML= pending.length?table(['Cliente','Produto','Vencimento','Valor','AÃ§Ã£o'],pending.map(x=>[esc(x.cliente),esc(x.produto),esc(dateBR(x.vencimento)),esc(money(x.valor)),`<button class="secondary" onclick="markReceived('${esc(x.id)}')">Marcar como recebido</button>`]),true):'<p class="small">Nenhuma conta pendente.</p>';
     document.getElementById('clientList').innerHTML=(d.clientes||[]).map(n=>`<option value="${esc(n)}"></option>`).join('');
