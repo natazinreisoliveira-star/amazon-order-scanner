@@ -81,7 +81,14 @@
   </section>
 
   <section id="tab-financeiro" class="hidden">
-    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Resumo financeiro</h2><button class="secondary" onclick="loadFinanceData()">â†» Atualizar</button></div><p class="small">Resumo acumulado de todos os registros lanÃ§ados.</p><div class="grid" id="metrics"></div></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Resumo financeiro geral</h2><button class="secondary" onclick="loadFinanceData()">â†» Atualizar</button></div><p class="small">Resumo acumulado de todos os registros lanÃ§ados.</p><div class="grid" id="metrics"></div></div>
+    <div class="card">
+      <h2>RelatÃ³rio financeiro mensal</h2>
+      <p class="small">Escolha o mÃªs para consultar vendas, custos, despesas, recebimentos e lucro lÃ­quido.</p>
+      <div class="formrow"><div><label for="reportMonth">MÃªs do relatÃ³rio</label><input id="reportMonth" type="month"></div><div style="align-self:end"><button class="primary wide" type="button" onclick="loadMonthlyReport()">Gerar relatÃ³rio</button></div></div>
+      <div id="monthlyReport" class="grid"><p class="small">Escolha um mÃªs e gere o relatÃ³rio.</p></div>
+      <p id="monthlyReportNote" class="small">O valor a receber considera as vendas feitas no mÃªs escolhido que ainda estÃ£o pendentes. Recebimentos consideram a data em que o pagamento foi marcado como recebido.</p>
+    </div>
     <div class="card"><h2>Contas a receber</h2><div id="receivablesTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
     <div class="card"><h2>Lucro por produto</h2><div id="productProfitTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
     <div class="card"><h2>Ãšltimas vendas</h2><div id="salesTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
@@ -102,6 +109,7 @@
     document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
     if(button) button.classList.add('active');
     if(name!=='scanner') loadFinanceData();
+    if(name==='financeiro') loadMonthlyReport();
   }
   function status(message){document.getElementById('status').textContent=message;}
   function financeMessage(message,error=false){const el=document.getElementById('financeStatus');el.textContent=message;el.className=error?'error':'success';}
@@ -125,8 +133,30 @@
   function clearOrders(){if(confirm('Deseja apagar todos os pedidos cadastrados?')){ids=[];save();document.getElementById('lastRead').textContent='Nenhum pedido lido';status('Lista apagada.');}}
 
   function jsonp(params){return new Promise((resolve,reject)=>{const callback='cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);const script=document.createElement('script');const timeout=setTimeout(()=>{cleanup();reject(new Error('Tempo esgotado ao comunicar com o Google Planilhas.'));},20000);function cleanup(){clearTimeout(timeout);delete window[callback];script.remove();}window[callback]=data=>{cleanup();if(data&&data.sucesso===false)reject(new Error(data.erro||'Falha na operaÃ§Ã£o.'));else resolve(data);};script.onerror=()=>{cleanup();reject(new Error('NÃ£o foi possÃ­vel acessar o Google Planilhas.'));};const q=new URLSearchParams({...params,chave:SHEETS_KEY,callback:callback,_:Date.now()});script.src=SHEETS_URL+'?'+q.toString();document.body.appendChild(script);});}
-  async function saveFinance(payload){try{financeMessage('Enviando para o Google Planilhas...');const result=await jsonp({action:'write',payload:JSON.stringify(payload)});financeMessage(result.mensagem||'Registro salvo.');await loadFinanceData();return true;}catch(e){financeMessage(e.message,true);return false;}}
+  async function saveFinance(payload){try{financeMessage('Enviando para o Google Planilhas...');const result=await jsonp({action:'write',payload:JSON.stringify(payload)});financeMessage(result.mensagem||'Registro salvo.');await loadFinanceData();if(!document.getElementById('tab-financeiro').classList.contains('hidden'))await loadMonthlyReport();return true;}catch(e){financeMessage(e.message,true);return false;}}
   async function loadFinanceData(){try{const data=await jsonp({action:'data'});financeData=data;renderFinance(data);}catch(e){financeMessage('NÃ£o foi possÃ­vel carregar os dados: '+e.message,true);}}
+  async function loadMonthlyReport(){
+    const campo=document.getElementById('reportMonth');
+    if(!campo.value){const agora=new Date();campo.value=agora.getFullYear()+'-'+String(agora.getMonth()+1).padStart(2,'0');}
+    const area=document.getElementById('monthlyReport');
+    area.innerHTML='<p class="small">Calculando relatÃ³rio...</p>';
+    try{const d=await jsonp({action:'monthly',mes:campo.value});renderMonthlyReport(d);}
+    catch(e){area.innerHTML='<p class="error">NÃ£o foi possÃ­vel gerar o relatÃ³rio: '+esc(e.message)+'</p>';}
+  }
+  function renderMonthlyReport(d){
+    const items=[
+      ['Vendas do mÃªs',money(d.vendas)],
+      ['Custo das mercadorias',money(d.custo)],
+      ['Lucro bruto',money(d.lucroBruto)],
+      ['Despesas do mÃªs',money(d.despesas)],
+      ['Lucro lÃ­quido',money(d.lucroLiquido)],
+      ['Recebido no mÃªs',money(d.recebido)],
+      ['A receber dessas vendas',money(d.aReceber)],
+      ['Quantidade de vendas',String(d.quantidadeVendas||0)]
+    ];
+    document.getElementById('monthlyReport').innerHTML=items.map(x=>`<div class="metric"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+    document.getElementById('monthlyReportNote').textContent='RelatÃ³rio de '+d.mes+'. O valor a receber considera vendas feitas nesse mÃªs que continuam pendentes. Recebimentos sÃ£o somados pela data em que foram marcados como pagos.';
+  }
   function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function renderFinance(d){
@@ -153,3 +183,4 @@
 </script>
 </body>
 </html>
+
