@@ -3,468 +3,153 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Amazon Order Scanner</title>
-
+  <title>Scanner e Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #101827;
-      color: white;
-      margin: 0;
-      padding: 18px;
-    }
-    main { max-width: 550px; margin: auto; }
-    h1 { color: #ffb84d; text-align: center; }
-    .card {
-      background: #202d40;
-      padding: 16px;
-      border-radius: 14px;
-      margin: 14px 0;
-    }
-    button {
-      width: 100%;
-      padding: 15px;
-      margin: 6px 0;
-      border: 0;
-      border-radius: 9px;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .primary { background: #ffb84d; color: #172033; }
-    .secondary { background: #dce7f5; color: #172033; }
-    .stop { background: #e35b5b; color: white; }
-    video {
-      width: 100%;
-      border-radius: 10px;
-      background: #000;
-    }
-    input {
-      width: 100%;
-      padding: 12px;
-      box-sizing: border-box;
-      border-radius: 8px;
-    }
-    li {
-      padding: 9px;
-      border-bottom: 1px solid #445;
-    }
-    .small { color: #b9c8da; font-size: 13px; }
-    .success {
-      color: #58e69a;
-      font-size: 17px;
-      font-weight: bold;
-    }
-    #lastRead {
-      color: #58e69a;
-      font-size: 20px;
-      font-weight: bold;
-      text-align: center;
-      overflow-wrap: anywhere;
-    }
+    :root{--bg:#101827;--card:#202d40;--orange:#ffb84d;--text:#fff;--muted:#b9c8da;--green:#58e69a;--red:#e35b5b}
+    *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:16px}
+    main{max-width:900px;margin:auto}h1{color:var(--orange);text-align:center;margin:10px 0 18px}h2,h3{margin-top:0} .card{background:var(--card);padding:16px;border-radius:14px;margin:14px 0}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button{flex:1;min-width:110px;padding:12px 8px;background:#34445b;color:#fff;border:0;border-radius:9px;font-weight:bold;cursor:pointer}
+    .tabs button.active{background:var(--orange);color:#172033}button{padding:13px;margin:5px 0;border:0;border-radius:9px;font-size:15px;font-weight:bold;cursor:pointer}
+    .primary{background:var(--orange);color:#172033}.secondary{background:#dce7f5;color:#172033}.stop{background:var(--red);color:#fff}.wide{width:100%}
+    input,select{width:100%;padding:12px;margin:5px 0 12px;border:1px solid #60718a;border-radius:8px;background:#f7f9fc;color:#172033;font-size:15px}
+    label{display:block;color:var(--muted);font-size:13px;margin-top:5px}.small{color:var(--muted);font-size:13px}.success{color:var(--green);font-weight:bold}.error{color:#ff8585;font-weight:bold}
+    video{width:100%;border-radius:10px;background:#000}#lastRead{color:var(--green);font-size:20px;font-weight:bold;text-align:center;overflow-wrap:anywhere}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.metric{background:#172438;padding:14px;border-radius:10px}.metric span{display:block;color:var(--muted);font-size:13px}.metric strong{display:block;font-size:22px;margin-top:7px;color:var(--orange)}
+    .hidden{display:none!important}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #40516a;white-space:nowrap}th{color:var(--orange)}.right{text-align:right}
+    .formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.notice{padding:10px;border-radius:8px;background:#172438;color:var(--muted);font-size:13px}
   </style>
 </head>
-
 <body>
-  <main>
-    <h1> Amazon Order Scanner</h1>
+<main>
+  <h1>ðŸ“¦ Scanner e Controle Financeiro</h1>
+  <nav class="tabs">
+    <button class="active" data-tab="scanner" onclick="showTab('scanner',this)">Scanner</button>
+    <button data-tab="estoque" onclick="showTab('estoque',this)">Compras / Estoque</button>
+    <button data-tab="vendas" onclick="showTab('vendas',this)">Vendas</button>
+    <button data-tab="despesas" onclick="showTab('despesas',this)">Despesas</button>
+    <button data-tab="financeiro" onclick="showTab('financeiro',this)">Financeiro</button>
+  </nav>
 
-    <div class="card">
-      <h2>Pedidos cadastrados: <span id="total">0</span></h2>
-      <p class="small">Leia as etiquetas automaticamente usando a câmera.</p>
-    </div>
-
+  <section id="tab-scanner">
+    <div class="card"><h2>Pedidos cadastrados: <span id="total">0</span></h2><p class="small">Leia as etiquetas Amazon pela cÃ¢mera ou envie uma foto.</p></div>
     <div class="card">
       <video id="video" autoplay playsinline muted></video>
-
-      <button class="primary" onclick="startCamera()">
-         Iniciar scanner automático
-      </button>
-
-      <button class="stop" onclick="stopCamera()">
-         Pausar scanner
-      </button>
-
-      <p id="status" class="small">Aguardando ini­cio.</p>
-      <p id="lastRead">Nenhum pedido lido</p>
-
+      <button class="primary wide" onclick="startCamera()">ðŸ“· Iniciar scanner automÃ¡tico</button>
+      <button class="stop wide" onclick="stopCamera()">â¹ Pausar scanner</button>
+      <p id="status" class="small">Aguardando inÃ­cio.</p><p id="lastRead">Nenhum pedido lido</p>
       <progress id="progress" value="0" max="100" style="width:100%"></progress>
-
-      <p class="small">Ou escolha uma foto da etiqueta:</p>
-      <input type="file" id="photo" accept="image/*" capture="environment">
+      <p class="small">Ou escolha uma foto da etiqueta:</p><input type="file" id="photo" accept="image/*" capture="environment">
     </div>
+    <div class="card"><h3>Adicionar manualmente</h3><input id="manual" placeholder="Ex.: 702-1358082-3408248"><button class="secondary wide" onclick="addManual()">Adicionar pedido</button></div>
+    <div class="card"><h3>Lista de pedidos</h3><ol id="orders"></ol><button class="primary wide" onclick="exportExcel()">ðŸ“Š Baixar Excel (.xlsx)</button><button class="secondary wide" onclick="clearOrders()">Limpar lista</button></div>
+  </section>
 
-    <div class="card">
-      <h3>Adicionar manualmente</h3>
-      <input id="manual" placeholder="Ex.: 702-1358082-3408248">
-
-      <button class="secondary" onclick="addManual()">
-        Adicionar pedido
-      </button>
+  <section id="tab-estoque" class="hidden">
+    <div class="card"><h2>Registrar compra</h2><p class="small">Cadastre cada compra separadamente. O preÃ§o Ã© por fardo ou por garrafa; custos extras sÃ£o opcionais.</p>
+      <form id="purchaseForm">
+        <label>Nome do produto</label><input name="produto" required placeholder="Ex.: Cerveja marca X 350 ml">
+        <div class="formrow"><div><label>Tipo</label><select name="unidade"><option>Fardo</option><option>Garrafa</option></select></div><div><label>Quantidade comprada</label><input name="quantidade" type="number" min="0.01" step="0.01" required placeholder="Ex.: 10"></div></div>
+        <div class="formrow"><div><label>PreÃ§o por fardo / garrafa (R$)</label><input name="preco" type="number" min="0" step="0.01" required placeholder="Ex.: 45,00"></div><div><label>Custos extras da compra (R$)</label><input name="extras" type="number" min="0" step="0.01" value="0"></div></div>
+        <button class="primary wide" type="submit">Salvar compra</button>
+      </form>
     </div>
+    <div class="card"><h2>Estoque atual</h2><div id="stockTable" class="tablewrap"><p class="small">Carregando estoque...</p></div></div>
+  </section>
 
-    <div class="card">
-      <h3>Lista de pedidos</h3>
-      <ol id="orders"></ol>
-
-      <button class="primary" onclick="exportExcel()">
-        ðŸ“Š Baixar Excel (.xlsx)
-      </button>
-
-      <button class="secondary" onclick="clearOrders()">
-        Limpar lista
-      </button>
+  <section id="tab-vendas" class="hidden">
+    <div class="card"><h2>Registrar venda</h2><p class="small">Venda fardos ou garrafas. Se o cliente levar mais de um produto, registre cada produto em uma linha de venda usando o mesmo cliente.</p>
+      <form id="saleForm">
+        <label>Cliente</label><input name="cliente" list="clientList" required placeholder="Nome do cliente"><datalist id="clientList"></datalist>
+        <label>Produto</label><input name="produto" list="productList" required placeholder="Digite o nome igual ao cadastro da compra"><datalist id="productList"></datalist>
+        <div class="formrow"><div><label>Tipo</label><select name="unidade"><option>Fardo</option><option>Garrafa</option></select></div><div><label>Quantidade vendida</label><input name="quantidade" type="number" min="0.01" step="0.01" required></div></div>
+        <label>Valor total recebido / a receber (R$)</label><input name="valor" type="number" min="0.01" step="0.01" required placeholder="Valor total desta linha de venda">
+        <div class="formrow"><div><label>CondiÃ§Ã£o</label><select name="pagamento" id="paymentType" onchange="toggleDueDate()"><option>Ã€ vista</option><option>Prazo</option></select></div><div id="dueWrap" class="hidden"><label>Data de vencimento</label><input name="vencimento" type="date"></div></div>
+        <button class="primary wide" type="submit">Registrar venda</button>
+      </form>
     </div>
+  </section>
 
-    <div class="card">
-      <p class="small">
-        Dica: mantenha o número do pedido bem enquadrado,
-        com boa iluminação e foco.
-      </p>
+  <section id="tab-despesas" class="hidden">
+    <div class="card"><h2>Registrar despesa</h2>
+      <form id="expenseForm"><label>Categoria</label><select name="categoria"><option>CombustÃ­vel</option><option>AlimentaÃ§Ã£o</option><option>ManutenÃ§Ã£o do veÃ­culo</option><option>Ajudantes</option><option>Outras despesas</option></select>
+        <label>DescriÃ§Ã£o (opcional)</label><input name="descricao" placeholder="Ex.: troca de Ã³leo"><label>Valor (R$)</label><input name="valor" type="number" min="0.01" step="0.01" required>
+        <button class="primary wide" type="submit">Salvar despesa</button></form>
     </div>
-  </main>
-
-  <script>
-    // Armazenamento local dos pedidos.
-    const KEY = "op2026";
-
-    // Integração com o Google Planilhas.
-    const SHEETS_URL = "https://script.google.com/macros/s/AKfycbyE5ntz0WJplQBBQT7wIIsCmwPe5afsP9XWyDd4gm7J2MK_FYiStOGRFlB2UWhPjC_Ihw/exec";
-    const SHEETS_KEY = "op2026";
-
-    async function sendToSheets(pedido) {
-      try {
-        await fetch(SHEETS_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
-          body: JSON.stringify({
-            pedido: pedido,
-            chave: SHEETS_KEY
-          })
-        });
-
-        console.log("Envio solicitado:", pedido);
-      } catch (erro) {
-        console.error("Falha no envio para o Google Planilhas:", erro);
-      }
-    }
-
-    let ids = [...new Set(JSON.parse(localStorage.getItem(KEY) || "[]"))];
-
-    let stream = null;
-    let worker = null;
-    let scanning = false;
-    let scanBusy = false;
-    let audioContext = null;
-
-    function save() {
-      localStorage.setItem(KEY, JSON.stringify(ids));
-      render();
-    }
-
-    function render() {
-      document.getElementById("total").textContent = ids.length;
-
-      const list = document.getElementById("orders");
-      list.innerHTML = "";
-
-      ids.forEach(id => {
-        const li = document.createElement("li");
-        li.textContent = id;
-        list.appendChild(li);
-      });
-    }
-
-    function addId(id) {
-      id = id.trim();
-
-      if (!/^\d{3}-\d{7}-\d{7}$/.test(id)) {
-        return false;
-      }
-
-      if (ids.includes(id)) {
-        return false;
-      }
-
-      ids.push(id);
-      save();
-
-      // Envia automaticamente o pedido para o Google Planilhas.
-      sendToSheets(id);
-
-      return true;
-    }
-
-    function status(message) {
-      document.getElementById("status").textContent = message;
-    }
-
-    function beep() {
-      try {
-        if (!audioContext) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContextClass) return;
-          audioContext = new AudioContextClass();
-        }
-
-        if (audioContext.state === "suspended") {
-          audioContext.resume();
-        }
-
-        const oscillator = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-
-        oscillator.connect(gain);
-        gain.connect(audioContext.destination);
-
-        oscillator.frequency.value = 880;
-        gain.gain.value = 0.12;
-
-        oscillator.start();
-        oscillator.stop(audioContext.currentTime + 0.18);
-      } catch (e) {
-        console.log("Som indisponÃ­vel.");
-      }
-    }
-
-    function successMessage(id) {
-      document.getElementById("lastRead").textContent = id;
-      status("âœ… Pedido reconhecido e salvo!");
-      beep();
-    }
-
-    async function getWorker() {
-      if (worker) return worker;
-
-      status("Carregando sistema de reconhecimento...");
-
-      worker = await Tesseract.createWorker("eng", 1, {
-        logger: m => {
-          if (m.status === "recognizing text") {
-            document.getElementById("progress").value =
-              Math.round(m.progress * 100);
-          }
-        }
-      });
-
-      return worker;
-    }
-
-    function addManual() {
-      const input = document.getElementById("manual");
-      const id = input.value.trim();
-
-      if (addId(id)) {
-        input.value = "";
-        document.getElementById("lastRead").textContent = id;
-        status("Pedido adicionado manualmente.");
-      } else {
-        status("Código inválido ou já cadastrado.");
-      }
-    }
-
-    function extractOrderIds(text) {
-      const normalized = text.replace(/[â€â€‘â€’â€“â€”âˆ’]/g, "-");
-      const regex = /\b(\d{3})\s*[-\s]\s*(\d{7})\s*[-\s]\s*(\d{7})\b/g;
-
-      const found = [];
-      let match;
-
-      while ((match = regex.exec(normalized)) !== null) {
-        found.push(`${match[1]}-${match[2]}-${match[3]}`);
-      }
-
-      return [...new Set(found)];
-    }
-
-    async function readImage(image) {
-      try {
-        const processed = document.createElement("canvas");
-
-        const width = image.videoWidth || image.naturalWidth || image.width;
-        const height = image.videoHeight || image.naturalHeight || image.height;
-
-        if (!width || !height) {
-          status("A imagem ainda não está pronta. Tente novamente.");
-          return 0;
-        }
-
-        const scale = Math.min(1.5, 1800 / width);
-        processed.width = Math.round(width * scale);
-        processed.height = Math.round(height * scale);
-
-        const ctx = processed.getContext("2d");
-        ctx.filter = "grayscale(1) contrast(1.35)";
-        ctx.drawImage(image, 0, 0, processed.width, processed.height);
-        ctx.filter = "none";
-
-        const ocr = await getWorker();
-        const result = await ocr.recognize(processed);
-        const matches = extractOrderIds(result.data.text);
-
-        let added = 0;
-
-        matches.forEach(id => {
-          if (addId(id)) {
-            added++;
-            successMessage(id);
-          }
-        });
-
-        if (added > 0) {
-          status("âœ… " + added + " novo(s) pedido(s) cadastrado(s).");
-        } else if (matches.length > 0) {
-          status("Pedido já cadastrado. Aguardando próxima etiqueta.");
-        } else if (!scanning) {
-          status("Nenhum pedido identificado. Tente outra imagem.");
-        }
-
-        return added;
-      } catch (e) {
-        console.error(e);
-        status("Erro na leitura. Tente novamente.");
-        return 0;
-      }
-    }
-
-    async function startCamera() {
-      if (scanning) return;
-
-      try {
-        status("Abrindo câmera...");
-
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          status("Câmera indisponÃ­vel. Abra pelo HTTPS.");
-          return;
-        }
-
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
-          audio: false
-        });
-
-        const video = document.getElementById("video");
-        video.srcObject = stream;
-        await video.play();
-
-        scanning = true;
-
-        if (!audioContext) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (AudioContextClass) {
-            audioContext = new AudioContextClass();
-          }
-        }
-
-        await getWorker();
-
-        status("ðŸŸ¢ Scanner ativo! Aponte para uma etiqueta.");
-        scanLoop();
-      } catch (e) {
-        console.error(e);
-        stopCamera();
-        status("NÃ£o foi possÃ­vel iniciar. Verifique a cÃ¢mera e a conexÃ£o.");
-      }
-    }
-
-    function stopCamera() {
-      scanning = false;
-
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-        stream = null;
-      }
-
-      document.getElementById("video").srcObject = null;
-      status("Scanner pausado.");
-    }
-
-    async function scanLoop() {
-      if (!scanning || scanBusy) return;
-
-      const video = document.getElementById("video");
-
-      if (!video.videoWidth) {
-        setTimeout(scanLoop, 500);
-        return;
-      }
-
-      scanBusy = true;
-
-      try {
-        await readImage(video);
-      } finally {
-        scanBusy = false;
-
-        if (scanning) {
-          setTimeout(scanLoop, 1200);
-        }
-      }
-    }
-
-    document.getElementById("photo").addEventListener("change", async event => {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const img = new Image();
-
-      img.onload = async () => {
-        await readImage(img);
-        URL.revokeObjectURL(img.src);
-        event.target.value = "";
-      };
-
-      img.onerror = () => {
-        status("NÃ£o foi possÃ­vel abrir essa imagem.");
-        URL.revokeObjectURL(img.src);
-        event.target.value = "";
-      };
-
-      img.src = URL.createObjectURL(file);
-    });
-
-    function exportExcel() {
-      if (!ids.length) {
-        status("Nenhum pedido para exportar.");
-        return;
-      }
-
-      const rows = [
-        ["Order ID"],
-        ...ids.map(id => [id])
-      ];
-
-      const ws = XLSX.utils.aoa_to_sheet(rows);
-      ws["!cols"] = [{ wch: 25 }];
-
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Pedidos Amazon");
-      XLSX.writeFile(wb, "pedidos_amazon.xlsx");
-
-      status("Planilha Excel gerada!");
-    }
-
-    function clearOrders() {
-      if (confirm("Deseja apagar todos os pedidos cadastrados?")) {
-        ids = [];
-        save();
-
-        document.getElementById("lastRead").textContent = "Nenhum pedido lido";
-        status("Lista apagada.");
-      }
-    }
-
-    render();
-  </script>
+    <div class="card"><h2>Ãšltimas despesas</h2><div id="expenseTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
+  </section>
+
+  <section id="tab-financeiro" class="hidden">
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Resumo financeiro</h2><button class="secondary" onclick="loadFinanceData()">â†» Atualizar</button></div><p class="small">Resumo acumulado de todos os registros lanÃ§ados.</p><div class="grid" id="metrics"></div></div>
+    <div class="card"><h2>Contas a receber</h2><div id="receivablesTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
+    <div class="card"><h2>Lucro por produto</h2><div id="productProfitTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
+    <div class="card"><h2>Ãšltimas vendas</h2><div id="salesTable" class="tablewrap"><p class="small">Carregando...</p></div></div>
+    <div class="notice">O lucro considera o custo dos produtos vendidos pelo mÃ©todo PEPS (primeiro lote comprado Ã© o primeiro consumido). Produtos ainda em estoque continuam como estoque, nÃ£o como despesa.</div>
+  </section>
+  <p id="financeStatus" class="small" role="status"></p>
+</main>
+<script>
+  const KEY = "op2026";
+  const SHEETS_URL = "https://script.google.com/macros/s/AKfycbyE5ntz0WJplQBBQT7wIIsCmwPe5afsP9XWyDd4gm7J2MK_FYiStOGRFlB2UWhPjC_Ihw/exec";
+  const SHEETS_KEY = "op2026";
+  let ids = [...new Set(JSON.parse(localStorage.getItem(KEY) || "[]"))];
+  let stream=null, worker=null, scanning=false, scanBusy=false, audioContext=null, financeData=null;
+
+  function showTab(name,button){
+    document.querySelectorAll('main section[id^="tab-"]').forEach(s=>s.classList.add('hidden'));
+    document.getElementById('tab-'+name).classList.remove('hidden');
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+    if(button) button.classList.add('active');
+    if(name!=='scanner') loadFinanceData();
+  }
+  function status(message){document.getElementById('status').textContent=message;}
+  function financeMessage(message,error=false){const el=document.getElementById('financeStatus');el.textContent=message;el.className=error?'error':'success';}
+  function save(){localStorage.setItem(KEY,JSON.stringify(ids));renderOrders();}
+  function renderOrders(){document.getElementById('total').textContent=ids.length;const list=document.getElementById('orders');list.innerHTML='';ids.forEach(id=>{const li=document.createElement('li');li.textContent=id;list.appendChild(li);});}
+  function sendToSheets(pedido){ // mantÃ©m exatamente o envio antigo do scanner
+    return fetch(SHEETS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({pedido:pedido,chave:SHEETS_KEY})}).catch(e=>console.error('Falha no envio do pedido:',e));
+  }
+  function addId(id){id=id.trim();if(!/^\d{3}-\d{7}-\d{7}$/.test(id)||ids.includes(id))return false;ids.push(id);save();sendToSheets(id);return true;}
+  function beep(){try{if(!audioContext){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext=new C();}if(audioContext.state==='suspended')audioContext.resume();const o=audioContext.createOscillator(),g=audioContext.createGain();o.connect(g);g.connect(audioContext.destination);o.frequency.value=880;g.gain.value=.12;o.start();o.stop(audioContext.currentTime+.18);}catch(e){}}
+  function successMessage(id){document.getElementById('lastRead').textContent=id;status('âœ… Pedido reconhecido e salvo!');beep();}
+  async function getWorker(){if(worker)return worker;status('Carregando sistema de reconhecimento...');worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')document.getElementById('progress').value=Math.round(m.progress*100);}});return worker;}
+  function addManual(){const input=document.getElementById('manual'),id=input.value.trim();if(addId(id)){input.value='';document.getElementById('lastRead').textContent=id;status('Pedido adicionado manualmente.');}else status('CÃ³digo invÃ¡lido ou jÃ¡ cadastrado.');}
+  function extractOrderIds(text){const normalized=text.replace(/[â€â€‘â€’â€“â€”âˆ’]/g,'-');const regex=/\b(\d{3})\s*[-\s]\s*(\d{7})\s*[-\s]\s*(\d{7})\b/g;const found=[];let m;while((m=regex.exec(normalized))!==null)found.push(`${m[1]}-${m[2]}-${m[3]}`);return [...new Set(found)];}
+  async function readImage(image){try{const c=document.createElement('canvas'),w=image.videoWidth||image.naturalWidth||image.width,h=image.videoHeight||image.naturalHeight||image.height;if(!w||!h){status('A imagem ainda nÃ£o estÃ¡ pronta. Tente novamente.');return 0;}const scale=Math.min(1.5,1800/w);c.width=Math.round(w*scale);c.height=Math.round(h*scale);const ctx=c.getContext('2d');ctx.filter='grayscale(1) contrast(1.35)';ctx.drawImage(image,0,0,c.width,c.height);ctx.filter='none';const ocr=await getWorker(),result=await ocr.recognize(c),matches=extractOrderIds(result.data.text);let added=0;matches.forEach(id=>{if(addId(id)){added++;successMessage(id);}});if(added)status('âœ… '+added+' novo(s) pedido(s) cadastrado(s).');else if(matches.length)status('Pedido jÃ¡ cadastrado. Aguardando prÃ³xima etiqueta.');else if(!scanning)status('Nenhum pedido identificado. Tente outra imagem.');return added;}catch(e){console.error(e);status('Erro na leitura. Tente novamente.');return 0;}}
+  async function startCamera(){if(scanning)return;try{status('Abrindo cÃ¢mera...');if(!navigator.mediaDevices?.getUserMedia){status('CÃ¢mera indisponÃ­vel. Abra pelo HTTPS.');return;}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});const v=document.getElementById('video');v.srcObject=stream;await v.play();scanning=true;if(!audioContext){const C=window.AudioContext||window.webkitAudioContext;if(C)audioContext=new C();}await getWorker();status('ðŸŸ¢ Scanner ativo! Aponte para uma etiqueta.');scanLoop();}catch(e){console.error(e);stopCamera();status('NÃ£o foi possÃ­vel iniciar. Verifique a cÃ¢mera e a conexÃ£o.');}}
+  function stopCamera(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}document.getElementById('video').srcObject=null;status('Scanner pausado.');}
+  async function scanLoop(){if(!scanning||scanBusy)return;const v=document.getElementById('video');if(!v.videoWidth){setTimeout(scanLoop,500);return;}scanBusy=true;try{await readImage(v);}finally{scanBusy=false;if(scanning)setTimeout(scanLoop,1200);}}
+  document.getElementById('photo').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const img=new Image();img.onload=async()=>{await readImage(img);URL.revokeObjectURL(img.src);e.target.value='';};img.onerror=()=>{status('NÃ£o foi possÃ­vel abrir essa imagem.');URL.revokeObjectURL(img.src);e.target.value='';};img.src=URL.createObjectURL(file);});
+  function exportExcel(){if(!ids.length){status('Nenhum pedido para exportar.');return;}const ws=XLSX.utils.aoa_to_sheet([['Order ID'],...ids.map(id=>[id])]);ws['!cols']=[{wch:25}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Pedidos Amazon');XLSX.writeFile(wb,'pedidos_amazon.xlsx');status('Planilha Excel gerada!');}
+  function clearOrders(){if(confirm('Deseja apagar todos os pedidos cadastrados?')){ids=[];save();document.getElementById('lastRead').textContent='Nenhum pedido lido';status('Lista apagada.');}}
+
+  function jsonp(params){return new Promise((resolve,reject)=>{const callback='cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);const script=document.createElement('script');const timeout=setTimeout(()=>{cleanup();reject(new Error('Tempo esgotado ao comunicar com o Google Planilhas.'));},20000);function cleanup(){clearTimeout(timeout);delete window[callback];script.remove();}window[callback]=data=>{cleanup();if(data&&data.sucesso===false)reject(new Error(data.erro||'Falha na operaÃ§Ã£o.'));else resolve(data);};script.onerror=()=>{cleanup();reject(new Error('NÃ£o foi possÃ­vel acessar o Google Planilhas.'));};const q=new URLSearchParams({...params,chave:SHEETS_KEY,callback:callback,_:Date.now()});script.src=SHEETS_URL+'?'+q.toString();document.body.appendChild(script);});}
+  async function saveFinance(payload){try{financeMessage('Enviando para o Google Planilhas...');const result=await jsonp({action:'write',payload:JSON.stringify(payload)});financeMessage(result.mensagem||'Registro salvo.');await loadFinanceData();return true;}catch(e){financeMessage(e.message,true);return false;}}
+  async function loadFinanceData(){try{const data=await jsonp({action:'data'});financeData=data;renderFinance(data);}catch(e){financeMessage('NÃ£o foi possÃ­vel carregar os dados: '+e.message,true);}}
+  function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+  function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function renderFinance(d){
+    const r=d.resumo||{};const metrics=[['Vendas',money(r.vendas)],['Custo dos produtos vendidos',money(r.custo)],['Despesas operacionais',money(r.despesas)],['Lucro lÃ­quido estimado',money(r.lucro)],['Margem de lucro',(Number(r.margem)||0).toFixed(1)+'%'],['Recebido Ã  vista / pago',money(r.recebido)],['A receber',money(r.pendente)],['Valor atual do estoque',money(r.estoqueValor)]];
+    document.getElementById('metrics').innerHTML=metrics.map(x=>`<div class="metric"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+    document.getElementById('stockTable').innerHTML=table(['Produto','Tipo','Quantidade','Valor em estoque'],(d.estoque||[]).map(x=>[x.produto,x.unidade,Number(x.quantidade).toLocaleString('pt-BR'),money(x.valor)]));
+    document.getElementById('expenseTable').innerHTML=table(['Data','Categoria','DescriÃ§Ã£o','Valor'],(d.despesas||[]).map(x=>[dateBR(x.data),x.categoria,x.descricao,money(x.valor)]));
+    document.getElementById('productProfitTable').innerHTML=table(['Produto','Quantidade vendida','Vendas','Custo','Lucro bruto'],(d.lucroPorProduto||[]).map(x=>[x.produto,x.quantidade,money(x.vendas),money(x.custo),money(x.lucro)]));
+    document.getElementById('salesTable').innerHTML=table(['Data','Cliente','Produto','Qtd.','Total','Pagamento','SituaÃ§Ã£o'],(d.vendas||[]).map(x=>[dateBR(x.data),x.cliente,x.produto,x.quantidade+' '+x.unidade,money(x.valor),x.pagamento,x.status]));
+    const pending=(d.vendas||[]).filter(x=>x.status!=='Pago');
+    document.getElementById('receivablesTable').innerHTML= pending.length?table(['Cliente','Produto','Vencimento','Valor','AÃ§Ã£o'],pending.map(x=>[esc(x.cliente),esc(x.produto),esc(dateBR(x.vencimento)),esc(money(x.valor)),`<button class="secondary" onclick="markReceived('${esc(x.id)}')">Marcar como recebido</button>`]),true):'<p class="small">Nenhuma conta pendente.</p>';
+    document.getElementById('clientList').innerHTML=(d.clientes||[]).map(n=>`<option value="${esc(n)}"></option>`).join('');
+    document.getElementById('productList').innerHTML=(d.estoque||[]).map(x=>`<option value="${esc(x.produto)}"></option>`).join('');
+  }
+  function table(headers,rows,html=false){if(!rows.length)return '<p class="small">Nenhum registro encontrado.</p>';return '<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+ (html?v:esc(v)) +'</td>').join('')+'</tr>').join('')+'</tbody></table>';}
+  function dateBR(v){if(!v)return 'â€”';const p=String(v).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:v;}
+  function toggleDueDate(){const prazo=document.getElementById('paymentType').value==='Prazo';document.getElementById('dueWrap').classList.toggle('hidden',!prazo);document.querySelector('#saleForm [name="vencimento"]').required=prazo;}
+  function formObject(form){return Object.fromEntries(new FormData(form).entries());}
+  document.getElementById('purchaseForm').addEventListener('submit',async e=>{e.preventDefault();const d=formObject(e.target);d.action='purchase';d.quantidade=Number(d.quantidade);d.preco=Number(d.preco);d.extras=Number(d.extras||0);if(await saveFinance(d))e.target.reset();});
+  document.getElementById('saleForm').addEventListener('submit',async e=>{e.preventDefault();const d=formObject(e.target);d.action='sale';d.quantidade=Number(d.quantidade);d.valor=Number(d.valor);if(await saveFinance(d)){e.target.reset();toggleDueDate();}});
+  document.getElementById('expenseForm').addEventListener('submit',async e=>{e.preventDefault();const d=formObject(e.target);d.action='expense';d.valor=Number(d.valor);if(await saveFinance(d))e.target.reset();});
+  async function markReceived(id){if(!confirm('Confirmar que esse pagamento foi recebido?'))return;await saveFinance({action:'receive',id:id});}
+  renderOrders();loadFinanceData();
+</script>
 </body>
 </html>
